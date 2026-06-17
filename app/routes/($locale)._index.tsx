@@ -7,11 +7,11 @@ import {Suspense} from 'react';
 import {Await, useLoaderData} from '@remix-run/react';
 import {getSeoMeta} from '@shopify/hydrogen';
 
-import {Hero} from '~/components/Hero';
+import {HomeHero} from '~/components/HomeHero';
+import {HomeMarquee} from '~/components/HomeMarquee';
 import {FeaturedCollections} from '~/components/FeaturedCollections';
 import {ProductSwimlane} from '~/components/ProductSwimlane';
 import {MEDIA_FRAGMENT, PRODUCT_CARD_FRAGMENT} from '~/data/fragments';
-import {getHeroPlaceholder} from '~/lib/placeholders';
 import {seoPayload} from '~/lib/seo.server';
 import {routeHeaders} from '~/data/cache';
 
@@ -143,53 +143,28 @@ export const meta = ({matches}: MetaArgs<typeof loader>) => {
 
 export default function Homepage() {
   const {
-    primaryHero,
-    secondaryHero,
-    tertiaryHero,
     featuredCollections,
     featuredProducts,
   } = useLoaderData<typeof loader>();
 
-  // TODO: skeletons vs placeholders
-  const skeletons = getHeroPlaceholder([{}, {}, {}]);
-
   return (
     <>
-      {primaryHero && (
-        <Hero {...primaryHero} height="full" top loading="eager" />
-      )}
+      {/* Always-visible branded hero — no Shopify metafields required */}
+      <HomeHero />
+      <HomeMarquee />
 
       {featuredProducts && (
         <Suspense>
           <Await resolve={featuredProducts}>
             {(response) => {
-              if (
-                !response ||
-                !response?.products ||
-                !response?.products?.nodes
-              ) {
-                return <></>;
-              }
+              if (!response?.products?.nodes) return <></>;
               return (
                 <ProductSwimlane
                   products={response.products}
-                  title="Featured Products"
-                  count={4}
+                  title="New Arrivals"
+                  count={8}
                 />
               );
-            }}
-          </Await>
-        </Suspense>
-      )}
-
-      {secondaryHero && (
-        <Suspense fallback={<Hero {...skeletons[1]} />}>
-          <Await resolve={secondaryHero}>
-            {(response) => {
-              if (!response || !response?.hero) {
-                return <></>;
-              }
-              return <Hero {...response.hero} />;
             }}
           </Await>
         </Suspense>
@@ -199,32 +174,13 @@ export default function Homepage() {
         <Suspense>
           <Await resolve={featuredCollections}>
             {(response) => {
-              if (
-                !response ||
-                !response?.collections ||
-                !response?.collections?.nodes
-              ) {
-                return <></>;
-              }
+              if (!response?.collections?.nodes) return <></>;
               return (
                 <FeaturedCollections
                   collections={response.collections}
-                  title="Collections"
+                  title="Shop by Category"
                 />
               );
-            }}
-          </Await>
-        </Suspense>
-      )}
-
-      {tertiaryHero && (
-        <Suspense fallback={<Hero {...skeletons[2]} />}>
-          <Await resolve={tertiaryHero}>
-            {(response) => {
-              if (!response || !response?.hero) {
-                return <></>;
-              }
-              return <Hero {...response.hero} />;
             }}
           </Await>
         </Suspense>

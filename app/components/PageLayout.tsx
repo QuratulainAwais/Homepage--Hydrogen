@@ -5,13 +5,11 @@ import {Suspense, useEffect, useMemo} from 'react';
 import {CartForm} from '@shopify/hydrogen';
 
 import {type LayoutQuery} from 'storefrontapi.generated';
-import {Text, Heading, Section} from '~/components/Text';
+import {Text, Heading} from '~/components/Text';
 import {Link} from '~/components/Link';
 import {Cart} from '~/components/Cart';
 import {CartLoading} from '~/components/CartLoading';
-import {Input} from '~/components/Input';
 import {Drawer, useDrawer} from '~/components/Drawer';
-import {CountrySelector} from '~/components/CountrySelector';
 import {
   IconMenu,
   IconCaret,
@@ -180,65 +178,55 @@ function MobileHeader({
   openCart: () => void;
   openMenu: () => void;
 }) {
-  // useHeaderStyleFix(containerStyle, setContainerStyle, isHome);
-
   const params = useParams();
 
   return (
     <header
       role="banner"
-      className={`${
-        isHome
-          ? 'bg-primary/80 dark:bg-contrast/60 text-contrast dark:text-primary shadow-darkHeader'
-          : 'bg-contrast/80 text-primary'
-      } flex lg:hidden items-center h-nav sticky backdrop-blur-lg z-40 top-0 justify-between w-full leading-none gap-4 px-4 md:px-8`}
+      style={{
+        position: 'sticky', top: 0, zIndex: 40,
+        width: '100%', height: 'var(--height-nav)',
+        display: 'flex', alignItems: 'center',
+        justifyContent: 'space-between',
+        background: 'rgba(255,255,255,0.96)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+        borderBottom: '1px solid var(--border)',
+        padding: '0 1.25rem',
+      }}
+      className="lg:hidden"
     >
-      <div className="flex items-center justify-start w-full gap-4">
-        <button
-          onClick={openMenu}
-          className="relative flex items-center justify-center w-8 h-8"
-        >
-          <IconMenu />
-        </button>
+      <button
+        onClick={openMenu}
+        style={{background: 'none', border: 'none', padding: '0.25rem', color: 'var(--ink)', display: 'flex'}}
+      >
+        <IconMenu />
+      </button>
+
+      <Link
+        to="/"
+        style={{
+          fontFamily: "'Cormorant Garamond', Georgia, serif",
+          fontSize: '1rem', fontWeight: 300,
+          letterSpacing: '0.3em', textTransform: 'uppercase',
+          color: 'var(--ink)', textDecoration: 'none',
+        }}
+      >
+        {title}
+      </Link>
+
+      <div style={{display: 'flex', alignItems: 'center', gap: '0.75rem'}}>
         <Form
           method="get"
           action={params.locale ? `/${params.locale}/search` : '/search'}
-          className="items-center gap-2 sm:flex"
         >
           <button
             type="submit"
-            className="relative flex items-center justify-center w-8 h-8"
+            style={{background: 'none', border: 'none', padding: '0.25rem', color: 'var(--ink)', display: 'flex', cursor: 'pointer'}}
           >
             <IconSearch />
           </button>
-          <Input
-            className={
-              isHome
-                ? 'focus:border-contrast/20 dark:focus:border-primary/20'
-                : 'focus:border-primary/20'
-            }
-            type="search"
-            variant="minisearch"
-            placeholder="Search"
-            name="q"
-          />
         </Form>
-      </div>
-
-      <Link
-        className="flex items-center self-stretch leading-[3rem] md:leading-[4rem] justify-center flex-grow w-full h-full"
-        to="/"
-      >
-        <Heading
-          className="font-bold text-center leading-none"
-          as={isHome ? 'h1' : 'h2'}
-        >
-          {title}
-        </Heading>
-      </Link>
-
-      <div className="flex items-center justify-end w-full gap-4">
-        <AccountLink className="relative flex items-center justify-center w-8 h-8" />
         <CartCount isHome={isHome} openCart={openCart} />
       </div>
     </header>
@@ -258,63 +246,102 @@ function DesktopHeader({
 }) {
   const params = useParams();
   const {y} = useWindowScroll();
+  const scrolled = y > 40;
+
   return (
     <header
       role="banner"
-      className={`${
-        isHome
-          ? 'bg-primary/80 dark:bg-contrast/60 text-contrast dark:text-primary shadow-darkHeader'
-          : 'bg-contrast/80 text-primary'
-      } ${
-        !isHome && y > 50 && ' shadow-lightHeader'
-      } hidden h-nav lg:flex items-center sticky transition duration-300 backdrop-blur-lg z-40 top-0 justify-between w-full leading-none gap-8 px-12 py-8`}
+      style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 40,
+        width: '100%',
+        height: 'var(--height-nav)',
+        display: 'none',
+        alignItems: 'center',
+        background: 'rgba(255,255,255,0.96)',
+        backdropFilter: 'blur(12px)',
+        WebkitBackdropFilter: 'blur(12px)',
+        borderBottom: scrolled ? '1px solid var(--border)' : '1px solid transparent',
+        transition: 'border-color 0.3s ease',
+      }}
+      className="lg:flex"
     >
-      <div className="flex gap-12">
-        <Link className="font-bold" to="/" prefetch="intent">
-          {title}
-        </Link>
-        <nav className="flex gap-8">
-          {/* Top level menu items */}
-          {(menu?.items || []).map((item) => (
-            <Link
-              key={item.id}
-              to={item.to}
-              target={item.target}
-              prefetch="intent"
-              className={({isActive}) =>
-                isActive ? 'pb-1 border-b -mb-px' : 'pb-1'
-              }
-            >
-              {item.title}
-            </Link>
-          ))}
-        </nav>
-      </div>
-      <div className="flex items-center gap-1">
+      {/* Left nav */}
+      <nav style={{
+        position: 'absolute', left: 'var(--site-pad)',
+        display: 'flex', gap: '2rem', alignItems: 'center',
+      }}>
+        {(menu?.items || []).slice(0, Math.ceil((menu?.items?.length || 0) / 2)).map((item) => (
+          <Link
+            key={item.id}
+            to={item.to}
+            target={item.target}
+            prefetch="intent"
+            style={{
+              fontSize: '0.65rem', fontWeight: 500,
+              letterSpacing: '0.13em', textTransform: 'uppercase',
+              color: 'var(--ink)', textDecoration: 'none',
+            }}
+            className="underline-grow"
+          >
+            {item.title}
+          </Link>
+        ))}
+      </nav>
+
+      {/* Logo centered */}
+      <Link
+        to="/"
+        prefetch="intent"
+        style={{
+          position: 'absolute', left: '50%', transform: 'translateX(-50%)',
+          fontFamily: "'Cormorant Garamond', Georgia, serif",
+          fontSize: '1.1rem', fontWeight: 300,
+          letterSpacing: '0.35em', textTransform: 'uppercase',
+          color: 'var(--ink)', textDecoration: 'none',
+          whiteSpace: 'nowrap',
+        }}
+      >
+        {title}
+      </Link>
+
+      {/* Right nav + actions */}
+      <div style={{
+        position: 'absolute', right: 'var(--site-pad)',
+        display: 'flex', gap: '1.75rem', alignItems: 'center',
+      }}>
+        {(menu?.items || []).slice(Math.ceil((menu?.items?.length || 0) / 2)).map((item) => (
+          <Link
+            key={item.id}
+            to={item.to}
+            target={item.target}
+            prefetch="intent"
+            style={{
+              fontSize: '0.65rem', fontWeight: 500,
+              letterSpacing: '0.13em', textTransform: 'uppercase',
+              color: 'var(--ink)', textDecoration: 'none',
+            }}
+            className="underline-grow"
+          >
+            {item.title}
+          </Link>
+        ))}
         <Form
           method="get"
           action={params.locale ? `/${params.locale}/search` : '/search'}
-          className="flex items-center gap-2"
         >
-          <Input
-            className={
-              isHome
-                ? 'focus:border-contrast/20 dark:focus:border-primary/20'
-                : 'focus:border-primary/20'
-            }
-            type="search"
-            variant="minisearch"
-            placeholder="Search"
-            name="q"
-          />
           <button
             type="submit"
-            className="relative flex items-center justify-center w-8 h-8 focus:ring-primary/5"
+            style={{
+              background: 'none', border: 'none', padding: 0,
+              color: 'var(--ink)', cursor: 'pointer', display: 'flex',
+            }}
           >
             <IconSearch />
           </button>
         </Form>
-        <AccountLink className="relative flex items-center justify-center w-8 h-8 focus:ring-primary/5" />
+        <AccountLink className="mn-icon-link" />
         <CartCount isHome={isHome} openCart={openCart} />
       </div>
     </header>
@@ -408,94 +435,94 @@ function Badge({
 }
 
 function Footer({menu}: {menu?: EnhancedMenu}) {
-  const isHome = useIsHomePath();
-  const itemsCount = menu
-    ? menu?.items?.length + 1 > 4
-      ? 4
-      : menu?.items?.length + 1
-    : [];
-
   return (
-    <Section
-      divider={isHome ? 'none' : 'top'}
-      as="footer"
+    <footer
       role="contentinfo"
-      className={`grid min-h-[25rem] items-start grid-flow-row w-full gap-6 py-8 px-6 md:px-8 lg:px-12 md:gap-8 lg:gap-12 grid-cols-1 md:grid-cols-2 lg:grid-cols-${itemsCount}
-        bg-primary dark:bg-contrast dark:text-primary text-contrast overflow-hidden`}
+      style={{
+        background: 'var(--off)',
+        borderTop: '1px solid var(--border)',
+        paddingTop: '4rem',
+        paddingBottom: '2.5rem',
+        paddingLeft: 'var(--site-pad)',
+        paddingRight: 'var(--site-pad)',
+      }}
     >
-      <FooterMenu menu={menu} />
-      <CountrySelector />
-      <div
-        className={`self-end pt-8 opacity-50 md:col-span-2 lg:col-span-${itemsCount}`}
-      >
-        &copy; {new Date().getFullYear()} / Shopify, Inc. Hydrogen is an MIT
-        Licensed Open Source project.
+      <div style={{
+        maxWidth: 'var(--site-max)',
+        margin: '0 auto',
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+        gap: '3rem',
+      }}>
+        {/* Brand column */}
+        <div>
+          <p style={{
+            fontFamily: "'Cormorant Garamond', Georgia, serif",
+            fontSize: '1.05rem', fontWeight: 300,
+            letterSpacing: '0.3em', textTransform: 'uppercase',
+            color: 'var(--ink)', marginBottom: '1rem',
+          }}>
+            Maison Noir
+          </p>
+          <p style={{fontSize: '0.75rem', color: 'var(--muted)', lineHeight: 1.8}}>
+            Thoughtfully crafted clothing<br />for the modern wardrobe.
+          </p>
+        </div>
+
+        {/* Nav columns */}
+        {(menu?.items || []).map((item) => (
+          <div key={item.id}>
+            <p style={{
+              fontSize: '0.6rem', fontWeight: 500,
+              letterSpacing: '0.18em', textTransform: 'uppercase',
+              color: 'var(--ink)', marginBottom: '1.25rem',
+            }}>
+              {item.title}
+            </p>
+            {item.items?.length > 0 && (
+              <nav style={{display: 'flex', flexDirection: 'column', gap: '0.75rem'}}>
+                {item.items.map((sub: ChildEnhancedMenuItem) => (
+                  <FooterLink key={sub.id} item={sub} />
+                ))}
+              </nav>
+            )}
+          </div>
+        ))}
       </div>
-    </Section>
+
+      <div style={{
+        maxWidth: 'var(--site-max)', margin: '3rem auto 0',
+        borderTop: '1px solid var(--border)', paddingTop: '1.5rem',
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        flexWrap: 'wrap', gap: '0.5rem',
+        fontSize: '0.65rem', color: 'var(--muted)',
+        letterSpacing: '0.05em',
+      }}>
+        <span>&copy; {new Date().getFullYear()} Maison Noir. All rights reserved.</span>
+        <span>Powered by Shopify Hydrogen</span>
+      </div>
+    </footer>
   );
 }
+
+const footerLinkStyle: React.CSSProperties = {
+  fontSize: '0.75rem', color: 'var(--muted)',
+  textDecoration: 'none', transition: 'color 0.2s',
+};
 
 function FooterLink({item}: {item: ChildEnhancedMenuItem}) {
   if (item.to.startsWith('http')) {
     return (
-      <a href={item.to} target={item.target} rel="noopener noreferrer">
+      <a href={item.to} target={item.target} rel="noopener noreferrer" style={footerLinkStyle}>
         {item.title}
       </a>
     );
   }
 
   return (
-    <Link to={item.to} target={item.target} prefetch="intent">
+    <Link to={item.to} target={item.target} prefetch="intent" style={footerLinkStyle}>
       {item.title}
     </Link>
   );
 }
 
-function FooterMenu({menu}: {menu?: EnhancedMenu}) {
-  const styles = {
-    section: 'grid gap-4',
-    nav: 'grid gap-2 pb-6',
-  };
-
-  return (
-    <>
-      {(menu?.items || []).map((item) => (
-        <section key={item.id} className={styles.section}>
-          <Disclosure>
-            {({open}) => (
-              <>
-                <Disclosure.Button className="text-left md:cursor-default">
-                  <Heading className="flex justify-between" size="lead" as="h3">
-                    {item.title}
-                    {item?.items?.length > 0 && (
-                      <span className="md:hidden">
-                        <IconCaret direction={open ? 'up' : 'down'} />
-                      </span>
-                    )}
-                  </Heading>
-                </Disclosure.Button>
-                {item?.items?.length > 0 ? (
-                  <div
-                    className={`${
-                      open ? `max-h-48 h-fit` : `max-h-0 md:max-h-fit`
-                    } overflow-hidden transition-all duration-300`}
-                  >
-                    <Suspense data-comment="This suspense fixes a hydration bug in Disclosure.Panel with static prop">
-                      <Disclosure.Panel static>
-                        <nav className={styles.nav}>
-                          {item.items.map((subItem: ChildEnhancedMenuItem) => (
-                            <FooterLink key={subItem.id} item={subItem} />
-                          ))}
-                        </nav>
-                      </Disclosure.Panel>
-                    </Suspense>
-                  </div>
-                ) : null}
-              </>
-            )}
-          </Disclosure>
-        </section>
-      ))}
-    </>
-  );
-}
